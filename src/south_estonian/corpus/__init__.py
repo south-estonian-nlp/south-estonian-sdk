@@ -1,0 +1,67 @@
+"""NLTK-style lazy corpus, dictionary, stopwords, WordNet, bag-of-words, UD treebank, and parallel readers."""
+from .corpora import (
+    CorpusUnit,
+    DocMeta,
+    EngineMeta,
+    ParallelConcordanceHit,
+    ParallelCorpusReader,
+    ParallelPair,
+    QualityRubric,
+    SourceMeta,
+    TextCorpusReader,
+    WordBagReader,
+    WordEntry,
+    corpora,
+    parallel,
+    words,
+)
+from .dictionary import (
+    DictCognate,
+    DictDefinition,
+    DictEntry,
+    DictExample,
+    DictInflection,
+    DictionaryReader,
+    dictionary,
+)
+from .pivot import PIVOT_LANGS, DialectPivotReader, PivotForm, pivot
+from .stopwords import STOPWORDS, StopwordsReader, stopwords
+from .ud import UDCorpusReader, ud
+from .wordnet import LemmaSense, Synset, WordNetReader, wordnet
+
+__all__ = [
+    "CorpusUnit",
+    "DictCognate",
+    "DictDefinition",
+    "DictEntry",
+    "DictExample",
+    "DictInflection",
+    "DictionaryReader",
+    "DialectPivotReader",
+    "DocMeta",
+    "EngineMeta",
+    "LemmaSense",
+    "PIVOT_LANGS",
+    "ParallelConcordanceHit",
+    "ParallelCorpusReader",
+    "ParallelPair",
+    "PivotForm",
+    "QualityRubric",
+    "STOPWORDS",
+    "SourceMeta",
+    "StopwordsReader",
+    "Synset",
+    "TextCorpusReader",
+    "UDCorpusReader",
+    "WordBagReader",
+    "WordEntry",
+    "WordNetReader",
+    "corpora",
+    "dictionary",
+    "parallel",
+    "pivot",
+    "stopwords",
+    "ud",
+    "wordnet",
+    "words",
+]

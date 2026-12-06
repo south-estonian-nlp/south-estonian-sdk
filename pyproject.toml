@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "south-estonian-sdk"
+version = "0.2.0"
+description = "A local-first Python NLP toolkit for seven South Estonian varieties"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/south-estonian-nlp/south-estonian-sdk"
+Repository = "https://github.com/south-estonian-nlp/south-estonian-sdk"
+
+[project.optional-dependencies]
+hub = ["huggingface_hub>=0.25"]
+ud = ["stanza>=1.8,<2"]
+ner = ["stanza>=1.8,<2"]
+lid = ["fasttext-wheel>=0.9.2,<1", "numpy>=1.26,<3"]
+mt = ["torch>=2.2", "transformers>=4.56,<5", "sentencepiece>=0.2", "safetensors>=0.4"]
+estnltk = ["estnltk>=1.7,<2"]
+
+[project.scripts]
+se-nlp = "south_estonian.__main__:main"
+
+[tool.setuptools.package-data]
+south_estonian = ["py.typed"]

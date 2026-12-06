@@ -1,4 +1,7 @@
 .venv/
+**/.venv/
+.idea/
+**/.idea/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -9,3 +12,4 @@ build/
 .env
 models/
 data/
+scripts/export_hf_bundle.py
