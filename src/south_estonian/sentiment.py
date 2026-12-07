@@ -173,22 +173,24 @@ _STEM_ALTERNATIONS: dict[str, str] = {
     "meeldi": "meeldima",
 }
 
-# High-frequency neutral homonyms / inflected forms that collide with sentiment
-# lemmas under heuristic suffix stripping or cross-variety fallback.
+# High-frequency neutral homonyms / inflected forms that must never be indexed
+# into the sentiment form table (either globally or for a specific variety).
 _NEUTRAL_HOMONYMS_SHARED: frozenset[str] = frozenset({
-    # "kool" (school) colliding with "koolma" (to die)
+    # "kool" (school) vs "koolma" (to die)
     "kool", "kooli", "koolin", "koolih", "koolis", "koolist", "koolil",
     "koolilõ", "koolile", "kooliga", "kooliq", "koolid", "koolidõ", "koolide",
     "koolõ", "koolõn", "koolõh", "koolõst", "koolõl",
-    # "tüütämä" (to work) colliding with "tüütä" (annoying/tiresome)
+    # "tüütämä" (to work) vs "tüütä" (annoying/tiresome)
     "tüütämä", "tüütäma", "tüütäs", "tüütänü", "tüütänüq", "tüütäjä",
     "tüütäjät", "tüütäjäq", "tüütäminõ", "tüütämine", "tüütäda", "tüütäq",
-    # "riide" (cloth/clothing) colliding with "riid" (quarrel/dispute)
+    # "riide" (cloth) and "riidi" (Friday) vs "riid" (quarrel/dispute)
     "riide", "riided", "riideid", "riidest", "riidega", "riideq", "riidõ",
-    "riidõst", "riidõga", "riidid",
-    # "õnnõ" (only/just) colliding with "õnn" (luck/happiness)
+    "riidõst", "riidõga", "riidid", "riidi", "riidil", "riidin",
+    # "hellü" / "helü" (voice/sound) vs "hell" (tender/gentle)
+    "hellü", "helü", "helüq", "helün", "helüh", "helüst",
+    # "õnnõ" (only/just) vs "õnn" (luck/happiness)
     "õnnõ", "onne",
-    # "jälki" (again) colliding with "jälk" (disgusting)
+    # "jälki" (again) vs "jälk" (disgusting)
     "jälki", "jälkiq", "jälkin", "jälkist",
 })
 
@@ -200,8 +202,173 @@ _NEUTRAL_HOMONYMS_BY_LANG: dict[str, frozenset[str]] = {
     "tartu": frozenset({"jälle"}),
 }
 
-# Verb stems that collide with high-frequency neutral nouns/verbs if indexed bare
-_AMBIGUOUS_VERB_STEMS: frozenset[str] = frozenset({"kool", "tüütä"})
+# Verb lemmas whose bare -ma/-mä stem collides with a neutral homonym
+# (only explicit irregular/unambiguous verb forms are generated for these).
+_AMBIGUOUS_VERB_LEMMAS: frozenset[str] = frozenset({"koolma"})
+
+_FRONT_VOWELS: frozenset[str] = frozenset("äöüei")
+_BACK_VOWELS: frozenset[str] = frozenset("aouõ")
+
+# Hand-curated MIT consonant-gradation and irregular paradigm forms for
+# curated South Estonian sentiment lemmas (exact inflected forms, zero FST dependency).
+_IRREGULAR_PARADIGMS: dict[str, tuple[str, ...]] = {
+    "hää": ("hääd", "hääs", "hääle", "hääll", "hääl", "hääst", "hääga", "hääq", "häie", "häid", "häist", "häile", "häämb", "häämba"),
+    "hüvä": ("hüväd", "hüväs", "hüväle", "hüväst", "hüväga", "hüväq", "hüvvä", "hüvi", "hüvile", "hüvist"),
+    "hüä": ("hüäd", "hüäs", "hüäle", "hüäl", "hüäst", "hüäga", "hüäq", "hüie"),
+    "ää": ("ääd", "ääs", "ääle", "ääl", "ääst", "ääga", "ääq"),
+    "hea": ("head", "heas", "heale", "heal", "heast", "heaga", "häid", "heade"),
+    "illos": ("ilosa", "ilosat", "ilosas", "ilosast", "ilosalt", "ilosahe", "ilosaq", "ilosamb", "ilosamba", "ilosambat", "ilosaid"),
+    "ilus": ("ilusa", "ilusat", "ilusas", "ilusast", "ilusalt", "ilusad", "ilusam", "ilusamb", "ilusamba", "ilusamat"),
+    "armas": ("armsa", "armsat", "armsas", "armsast", "armsalt", "armsahe", "armsaq", "armsad", "armsamb", "armsamba"),
+    "kallis": ("kalli", "kallist", "kallid", "kalliq", "kallile", "kallil", "kallimb", "kallimba"),
+    "puhas": ("puhta", "puhtat", "puhtas", "puhtast", "puhtalt", "puhtaq", "puhtad", "puhtamb"),
+    "kimmäs": ("kimmä", "kimmät", "kimmäs", "kimmäst", "kimmähe", "kimmält", "kimmäq", "kimmämb"),
+    "kindel": ("kindla", "kindlat", "kindlas", "kindlast", "kindlalt", "kindlad", "kindlam"),
+    "tark": ("targa", "targo", "tarku", "targas", "targast", "targalt", "targaq", "targad", "targõmb", "targemb"),
+    "nõrk": ("nõrga", "nõrku", "nõrgas", "nõrgast", "nõrgalt", "nõrgaq", "nõrgad", "nõrgõmb", "nõrgemb"),
+    "lämmi": ("lämmä", "lämmät", "lämmäs", "lämmäst", "lämmält", "lämmäq", "lämmämb"),
+    "soe": ("sooja", "soojat", "soojas", "soojast", "soojalt", "soojad", "soojem"),
+    "rõõm": ("rõõmu", "rõõmuga", "rõõmust", "rõõmun", "rõõmuh", "rõõmus", "rõõmul"),
+    "rõõmus": ("rõõmsa", "rõõmsat", "rõõmsas", "rõõmsast", "rõõmsalt", "rõõmsaq", "rõõmsad", "rõõmsamb"),
+    "rõõmsa": ("rõõmsat", "rõõmsas", "rõõmsast", "rõõmsalt", "rõõmsahe", "rõõmsaq", "rõõmsad", "rõõmsamb"),
+    "sõbõr": ("sõbra", "sõpru", "sõbraga", "sõbrast", "sõbral", "sõbralõ", "sõbraq", "sõbrad"),
+    "sõber": ("sõbra", "sõpru", "sõbraga", "sõbrast", "sõbral", "sõbrale", "sõbrad"),
+    "tugõv": ("tugõva", "tugõvat", "tugõvas", "tugõvast", "tugõvalt", "tugõvaq", "tugõvamb", "tugõvamba", "tukõv"),
+    "tugev": ("tugeva", "tugevat", "tugevas", "tugevast", "tugevalt", "tugevad", "tugevam", "tugevamb"),
+    "parõmb": ("parõmba", "parõmbat", "parõmbas", "parõmbast", "parõmbaq", "parõmbal", "parõmbid"),
+    "parem": ("parema", "paremat", "paremas", "paremast", "paremad", "paremb", "paremba"),
+    "laul": ("laulu", "laulõ", "lauluga", "laulust", "laulun", "lauluh", "laulul", "laulõga", "laulda", "laulva", "laulami", "laulimi", "laulnu", "laulnuq"),
+    "laulma": ("laul", "laulda", "laulva", "laulvaq", "laulami", "laulimi", "laulnu", "laulnuq", "laulsõ", "lauldi", "laulminõ"),
+    "pidu": ("pido", "pito", "pidol", "pidon", "pidoh", "pidoga", "pidust", "pidul", "peo", "peol", "peost"),
+    "võit": ("võidu", "võidõ", "võiduga", "võidust", "võidun", "võiduh", "võitnu", "võitsõ"),
+    "võitma": ("võit", "võita", "võitsõ", "võitva", "võitnu", "võitnuq", "võidõt", "võidab"),
+    "halv": ("halva", "halvu", "halvas", "halvast", "halvalt", "halvahe", "halvaq", "halvad", "halvõmb", "halvemb"),
+    "alv": ("alva", "alvu", "alvas", "alvast", "alvalt", "alvad", "alvemb"),
+    "halb": ("halva", "halbu", "halvas", "halvast", "halvalt", "halvad", "halvem"),
+    "kurb": ("kurva", "kurvas", "kurvast", "kurvalt", "kurvahe", "kurvaq", "kurvad", "kurvamb", "kurvem"),
+    "hädä": ("hädät", "hädän", "hädäh", "hädäst", "hädäga", "hädäle", "häti", "hätiga", "hätist"),
+    "häda": ("hädat", "hädas", "hädast", "hädaga", "hädale", "hädad", "hädasid"),
+    "sõda": ("sõa", "sõtta", "sõan", "sõah", "sõast", "sõaga", "sõal", "sõja", "sõjas", "sõjast", "sõjaga"),
+    "surm": ("surma", "surman", "surmah", "surmas", "surmast", "surmani", "surmaga", "surmal"),
+    "viga": ("via", "vigu", "vian", "viah", "viast", "vea", "vead", "veast", "vigane"),
+    "oht": ("oho", "ohtu", "ohun", "ohuh", "ohus", "ohust", "ohuga"),
+    "riid": ("riidu", "riio", "riion", "riioh", "riiuga", "riiust", "riidlemä"),
+    "hell": ("hellä", "hellät", "hellält", "helläst", "hellähe", "helläq", "hella", "hellalt"),
+    "tüli": ("tülü", "tülli", "tülün", "tülüh", "tülüst", "tülüga", "tülis", "tülist"),
+    "murõq": ("murõ", "murõt", "murõn", "murõh", "murõst", "murõga", "murõl", "murrit"),
+    "murõh": ("murõ", "murõt", "murõn", "murõh", "murõst", "murõga", "murõl", "murrit"),
+    "tõtõ": ("tõõ", "tõtt", "tõõst", "tõtõstõ", "tõõga", "tõõn"),
+    "õigõ": ("õigõt", "õigõs", "õigõst", "õigõhe", "õigõq", "õigõmb", "õigõmba", "õigõmbat"),
+    "õige": ("õiget", "õiges", "õigest", "õigelt", "õiged", "õigem", "õigemb"),
+    "pelgämä": ("pelgä", "pelgäs", "pelgävä", "pelgänü", "pelgänüq", "pelädä", "peläta", "peläs", "pelänü", "pelänüq"),
+    "pelgama": ("pelga", "pelgas", "pelgab", "pelgava", "pelganu", "peljata", "pelada"),
+    "kartma": ("karda", "kardab", "kardsõ", "kart", "karta", "kartva", "kartnu", "kartnuq", "kardet"),
+    "naardma": ("naard", "naarda", "naardva", "naardnu", "naar", "naara", "naarva", "naariva", "naarnu", "naarnuq", "naarsõ"),
+    "naerma": ("naer", "naera", "naerab", "naerda", "naerva", "naernud", "naeris"),
+    "kitmä": ("kit", "kitt", "kitt'", "kitä", "kitäs", "kitvä", "kitnü", "kitnüq", "kitet", "kiteti", "kitsõ"),
+    "kiitma": ("kiit", "kiidä", "kiida", "kiidab", "kiita", "kiitva", "kiitnud", "kiitis", "kiidet"),
+    "hoitma": ("hoit", "hoita", "hoitva", "hoitvaq", "hoitnu", "hoitnuq", "hoitsõ", "hoid", "hoida", "hoidab", "hoidnu", "hoitu", "hoitminõ"),
+    "kaitsma": ("kaits", "kaitsõ", "kaitsva", "kaitsnu", "kaitsnuq", "kaitsta", "kaitseb", "kaitsminõ"),
+    "luutma": ("luut", "luuta", "luutva", "luutnu", "luutnuq", "luuda", "luudas", "luutsõ"),
+    "lootma": ("loot", "loota", "lootva", "lootnud", "looda", "loodab", "lootis"),
+    "uskma": ("usk", "usku", "uskva", "usknu", "usknuq", "usu", "usub", "usus", "usut"),
+    "tandsma": ("tands", "tandsi", "tandsiq", "tandsõ", "tandsva", "tandsnu", "tandsnuq", "tandsminõ"),
+    "ikma": ("ik", "ikk", "ikõ", "ikva", "iknu", "iknuq", "iksõ", "ikminõ"),
+    "nutma": ("nut", "nuta", "nutab", "nutta", "nutva", "nutnud", "nuttis"),
+    "koolma": ("koolnu", "koolnuq", "kooldi", "koolõs", "koolõva", "koolminõ"),
+    "surema": ("sure", "sureb", "suri", "surnud", "surnu", "surra", "sureva"),
+    "miildümä": ("miildü", "miildüs", "miildüvä", "miildünü", "miildünüq", "miildüdä"),
+    "meeldima": ("meeldi", "meeldib", "meeldis", "meeldiva", "meeldinud", "meeldida"),
+    "avitama": ("avita", "avitas", "avitava", "avitanu", "avitanuq", "avitada", "avitõt"),
+    "aitama": ("aita", "aitab", "aitas", "aitava", "aitanud", "aidata"),
+    "laitma": ("lait", "laita", "laitva", "laitnu", "laida", "laidab", "laitsõ"),
+    "petmä": ("pet", "pett", "petä", "petäs", "petvä", "petnü", "petnüq", "petet", "pettä"),
+    "vihkama": ("vihka", "vihkas", "vihkab", "vihkava", "vihkanu", "vihkanud", "vihata"),
+    "armastama": ("armasta", "armastas", "armastab", "armastava", "armastanu", "armastanud", "armastada"),
+    "rõõmustama": ("rõõmusta", "rõõmustas", "rõõmustab", "rõõmustava", "rõõmustanu", "rõõmustanud"),
+    "kurvastama": ("kurvasta", "kurvastas", "kurvastab", "kurvastava", "kurvastanu", "kurvastanud"),
+    "kaotama": ("kaota", "kaotas", "kaotab", "kaotava", "kaotanu", "kaotanud", "kaotada"),
+    "kiusama": ("kiusa", "kiusas", "kiusab", "kiusava", "kiusanu", "kiusanud", "kiusata"),
+    "sõimama": ("sõima", "sõimas", "sõimab", "sõimava", "sõimanu", "sõimanud", "sõimata"),
+    "hiitümä": ("hiitü", "hiitüs", "hiitünü", "hiitünüq", "hiitüvä"),
+    "ehmatama": ("ehmata", "ehmatas", "ehmatab", "ehmatanu", "ehmatanud"),
+}
+
+
+def _is_front_harmony(word: str) -> bool:
+    for ch in reversed(word):
+        if ch in _BACK_VOWELS:
+            return False
+        if ch in _FRONT_VOWELS:
+            return True
+    return False
+
+
+def _generate_paradigm_forms(lemma: str) -> set[str]:
+    """Generate MIT-licensed regular + irregular South Estonian inflected forms for a lemma."""
+    orth = _strip_glottal(lemma)
+    if not orth:
+        return set()
+
+    forms: set[str] = {orth}
+    front = _is_front_harmony(orth)
+
+    # 1. Hand-curated consonant-gradation / irregular forms
+    if orth in _IRREGULAR_PARADIGMS:
+        forms.update(_IRREGULAR_PARADIGMS[orth])
+
+    # 2. Regular verb paradigm (-ma / -mä)
+    if orth.endswith(("ma", "mä")) and len(orth) >= 5:
+        if orth in _AMBIGUOUS_VERB_LEMMAS:
+            return forms
+        stem = orth[:-2]
+        if len(stem) >= 3:
+            forms.add(stem)
+            if front:
+                suffixes = ("s", "b", "vä", "väq", "nü", "nüq", "dä", "tä", "t", "dü", "tü", "mine", "minõ", "mise", "misõ", "mi", "ti", "si")
+            else:
+                suffixes = ("s", "b", "va", "vaq", "nu", "nuq", "da", "ta", "t", "du", "tu", "minõ", "mine", "misõ", "mise", "mi", "ti", "si")
+            for suf in suffixes:
+                forms.add(stem + suf)
+        return forms
+
+    # 3. Regular nominal / adjectival declension
+    if len(orth) < 3:
+        return forms
+
+    if orth.endswith(("nõ", "ne")) and len(orth) >= 4:
+        base = orth[:-2]
+        v = "e" if orth.endswith("ne") else "õ"
+        for suf in (f"s{v}", f"s{v}t", f"s{v}s", f"s{v}n", f"s{v}h", f"s{v}st", f"s{v}lt", f"s{v}ga", f"s{v}q", f"s{v}d", "st", "stõ", "ste"):
+            forms.add(base + suf)
+    elif orth.endswith(("us", "üs")) and len(orth) >= 4:
+        v = "ü" if orth.endswith("üs") else "õ"
+        for suf in ("t", "e", v, f"{v}n", f"{v}h", f"{v}st", f"{v}ga", f"{v}l", "en", "es", "est", "ega", "el", "i"):
+            forms.add(orth + suf)
+    elif orth.endswith("lik") and len(orth) >= 5:
+        for suf in ("u", "ut", "us", "ust", "ult", "ul", "uga", "uq", "ud", "kõ", "ke"):
+            forms.add(orth + suf)
+    elif orth.endswith("v") and len(orth) >= 4:
+        a = "ä" if front else "a"
+        for suf in (a, f"{a}t", f"{a}s", f"{a}st", f"{a}lt", f"{a}q", f"{a}d", f"{a}mb", f"{a}mba", f"{a}he"):
+            forms.add(orth + suf)
+
+    # General regular case, comparative, and adverbial endings
+    if front:
+        gen_sufs = ("t", "d", "s", "n", "h", "l", "lt", "st", "ga", "le", "he", "q", "mb", "mbä", "ste")
+    else:
+        gen_sufs = ("t", "d", "s", "n", "h", "l", "lt", "st", "ga", "lõ", "hõ", "he", "q", "mb", "mba", "stõ")
+
+    # Avoid appending bare single-letter vowel/consonant endings to short 3-letter words
+    if len(orth) >= 4:
+        for suf in gen_sufs:
+            forms.add(orth + suf)
+    else:
+        for suf in ("t", "d", "st", "lt", "ga", "lõ", "le"):
+            forms.add(orth + suf)
+
+    return forms
+
 
 _NEGATION_SCALAR = -0.74
 _ALLCAPS_BOOST = 1.25
@@ -591,7 +758,7 @@ _CURATED_LEXICON: tuple[tuple[str, float, tuple[str, ...], str], ...] = (
 
 
 class SentimentLexicon:
-    """South Estonian sentiment & emotion lexicon with inflection-tolerant lookup."""
+    """South Estonian sentiment & emotion lexicon with MIT paradigm-expanded exact lookup."""
 
     def __init__(self, entries: Iterable[SentimentEntry] = (), *, default_lang: str = "vro") -> None:
         self.default_lang = _validate_lang(default_lang)
@@ -599,8 +766,8 @@ class SentimentLexicon:
         self._exact: dict[tuple[str, str], SentimentEntry] = {}
         # (lang, orth_key) -> SentimentEntry
         self._orth: dict[tuple[str, str], SentimentEntry] = {}
-        # (lang, stem) -> SentimentEntry (for verb -ma/-mä stems and normalized stems)
-        self._stems: dict[tuple[str, str], SentimentEntry] = {}
+        # (lang, inflected_form) -> SentimentEntry (pre-expanded MIT paradigm table)
+        self._forms: dict[tuple[str, str], SentimentEntry] = {}
         # All known languages in this lexicon
         self._langs: set[str] = set()
         self.extend(entries)
@@ -614,13 +781,10 @@ class SentimentLexicon:
         orth_key = _strip_glottal(entry.lemma)
         self._exact[(lang, exact_key)] = entry
         self._orth[(lang, orth_key)] = entry
-        if len(orth_key) >= 4:
-            if orth_key not in _AMBIGUOUS_VERB_STEMS:
-                self._stems.setdefault((lang, orth_key), entry)
-            if orth_key.endswith(("ma", "mä")) and len(orth_key) >= 5:
-                verb_stem = orth_key[:-2]
-                if len(verb_stem) >= 3 and verb_stem not in _AMBIGUOUS_VERB_STEMS:
-                    self._stems.setdefault((lang, verb_stem), entry)
+        for form in _generate_paradigm_forms(entry.lemma):
+            if form in _NEUTRAL_HOMONYMS_SHARED:
+                continue
+            self._forms.setdefault((lang, form), entry)
 
     def extend(self, entries: Iterable[SentimentEntry]) -> None:
         for entry in entries:
@@ -662,7 +826,7 @@ class SentimentLexicon:
         *,
         allow_stemming: bool = True,
     ) -> SentimentEntry | None:
-        """Look up a surface token or lemma with orthography normalization and optional lightweight stem matching."""
+        """Look up a surface token or lemma using exact, orthographic, and paradigm-table matching."""
         if not token_or_lemma or not token_or_lemma.strip():
             return None
         lang_code = _validate_lang(lang or self.default_lang)
@@ -670,15 +834,14 @@ class SentimentLexicon:
         exact = _norm_token(token_or_lemma)
         orth = _strip_glottal(token_or_lemma)
 
-        # Reject known high-frequency neutral homonyms (e.g. "kooli" school != "koolma" die,
-        # Mulgi/Seto "jälle" again != Võro "jälle" disgusting)
+        # Reject known high-frequency neutral homonyms
         if exact in _NEUTRAL_HOMONYMS_SHARED or orth in _NEUTRAL_HOMONYMS_SHARED:
             return None
         lang_exclusions = _NEUTRAL_HOMONYMS_BY_LANG.get(lang_code)
         if lang_exclusions and (exact in lang_exclusions or orth in lang_exclusions):
             return None
 
-        # 1. Exact match
+        # 1. Exact lemma match
         hit = self._lookup_key(self._exact, exact, order)
         if hit is not None:
             return hit
@@ -688,40 +851,12 @@ class SentimentLexicon:
             hit = self._lookup_key(self._orth, orth, order)
             if hit is not None:
                 return hit
+
+            # 3. Pre-expanded MIT paradigm table (O(1) exact inflected form lookup; no runtime suffix stripping)
             if allow_stemming:
-                hit = self._lookup_key(self._stems, orth, order)
+                hit = self._lookup_key(self._forms, orth, order)
                 if hit is not None:
                     return hit
-
-        if not allow_stemming:
-            return None
-
-        # 3. Known stem alternations (e.g. kurvast -> kurv -> kurb)
-        alt = _STEM_ALTERNATIONS.get(orth)
-        if alt:
-            hit = self._lookup_key(self._orth, alt, order)
-            if hit is not None:
-                return hit
-
-        # 4. Lightweight inflectional suffix stripping
-        for suffix in _INFLECTION_SUFFIXES:
-            if not orth.endswith(suffix):
-                continue
-            stem = orth[:-len(suffix)]
-            if len(stem) < 2:
-                continue
-            hit = self._lookup_key(self._orth, stem, order)
-            if hit is not None:
-                return hit
-            if len(stem) >= 3:
-                hit = self._lookup_key(self._stems, stem, order)
-                if hit is not None:
-                    return hit
-                alt_stem = _STEM_ALTERNATIONS.get(stem)
-                if alt_stem:
-                    hit = self._lookup_key(self._orth, alt_stem, order)
-                    if hit is not None:
-                        return hit
 
         return None
 

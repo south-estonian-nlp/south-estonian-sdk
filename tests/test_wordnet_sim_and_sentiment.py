@@ -387,8 +387,23 @@ class SentimentTests(unittest.TestCase):
     def test_homonym_collisions_and_length_normalized_scores(self) -> None:
         lex = SentimentLexicon.default("vro")
         # Neutral homonyms must NOT trigger false-positive sentiment
-        for form in ("kool", "kooli", "koolin", "koolirahu", "tüütämä", "tüütäs", "riide", "riidest", "õnnõ", "jälki"):
+        for form in ("kool", "kooli", "koolin", "koolirahu", "tüütämä", "tüütäs", "riide", "riidest", "riidi", "hellü", "õnnõ", "jälki"):
             self.assertIsNone(lex.lookup(form, "vro"), f"{form!r} should not match sentiment lexicon")
+        # Hand-curated MIT consonant-gradation & irregular paradigms must match without runtime stemming
+        for form, expected in (
+            ("häti", "hädä"),
+            ("pelädä", "pelgämä"),
+            ("ilosamb", "illos"),
+            ("häie", "hää"),
+            ("naariva", "naardma"),
+            ("kitt", "kitmä"),
+            ("sõa", "sõda"),
+            ("lauluga", "laul"),
+            ("koolnuq", "koolma"),
+        ):
+            hit = lex.lookup(form, "vro")
+            self.assertIsNotNone(hit, f"{form!r} should match {expected!r}")
+            self.assertEqual(hit.lemma, expected)
         # Mulgi/Seto "jälle" ("again") must not inherit Võro "jälle" ("disgusting")
         self.assertIsNone(lex.lookup("jälle", "mulgi"))
         self.assertIsNone(lex.lookup("jälle", "seto"))
