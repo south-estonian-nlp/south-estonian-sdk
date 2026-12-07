@@ -384,6 +384,30 @@ class SentimentTests(unittest.TestCase):
             self.assertIn("joy", res.emotions)
             self.assertEqual(len(EMOTIONS), 8)
 
+    def test_homonym_collisions_and_length_normalized_scores(self) -> None:
+        lex = SentimentLexicon.default("vro")
+        # Neutral homonyms must NOT trigger false-positive sentiment
+        for form in ("kool", "kooli", "koolin", "koolirahu", "tüütämä", "tüütäs", "riide", "riidest", "õnnõ", "jälki"):
+            self.assertIsNone(lex.lookup(form, "vro"), f"{form!r} should not match sentiment lexicon")
+        # Mulgi/Seto "jälle" ("again") must not inherit Võro "jälle" ("disgusting")
+        self.assertIsNone(lex.lookup("jälle", "mulgi"))
+        self.assertIsNone(lex.lookup("jälle", "seto"))
+        # Genuine Võro "jälle" ("disgusting") and "koolma" ("to die") still match
+        self.assertEqual(lex.lookup("jälle", "vro").lemma, "jälle")
+        self.assertEqual(lex.lookup("koolma", "vro").lemma, "koolma")
+        self.assertEqual(lex.lookup("õnn", "vro").lemma, "õnn")
+
+        # Length-normalized metrics stay invariant when text length scales
+        short = analyze_sentiment("Täämbä om hää päiv koolin.", lang="vro")
+        long = analyze_sentiment(" ".join(["Täämbä om hää päiv koolin."] * 10), lang="vro")
+        self.assertEqual(short.word_count, 5)
+        self.assertEqual(long.word_count, 50)
+        self.assertEqual(len(short.matches), 1)
+        self.assertEqual(short.matches[0].lemma, "hää")
+        self.assertAlmostEqual(short.net_valence_per_100w, long.net_valence_per_100w, places=3)
+        self.assertAlmostEqual(short.mean_match_polarity, long.mean_match_polarity, places=3)
+        self.assertGreater(long.compound, short.compound)
+
 
 if __name__ == "__main__":
     unittest.main()

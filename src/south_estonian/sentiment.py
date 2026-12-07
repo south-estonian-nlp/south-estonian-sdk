@@ -173,6 +173,36 @@ _STEM_ALTERNATIONS: dict[str, str] = {
     "meeldi": "meeldima",
 }
 
+# High-frequency neutral homonyms / inflected forms that collide with sentiment
+# lemmas under heuristic suffix stripping or cross-variety fallback.
+_NEUTRAL_HOMONYMS_SHARED: frozenset[str] = frozenset({
+    # "kool" (school) colliding with "koolma" (to die)
+    "kool", "kooli", "koolin", "koolih", "koolis", "koolist", "koolil",
+    "koolilõ", "koolile", "kooliga", "kooliq", "koolid", "koolidõ", "koolide",
+    "koolõ", "koolõn", "koolõh", "koolõst", "koolõl",
+    # "tüütämä" (to work) colliding with "tüütä" (annoying/tiresome)
+    "tüütämä", "tüütäma", "tüütäs", "tüütänü", "tüütänüq", "tüütäjä",
+    "tüütäjät", "tüütäjäq", "tüütäminõ", "tüütämine", "tüütäda", "tüütäq",
+    # "riide" (cloth/clothing) colliding with "riid" (quarrel/dispute)
+    "riide", "riided", "riideid", "riidest", "riidega", "riideq", "riidõ",
+    "riidõst", "riidõga", "riidid",
+    # "õnnõ" (only/just) colliding with "õnn" (luck/happiness)
+    "õnnõ", "onne",
+    # "jälki" (again) colliding with "jälk" (disgusting)
+    "jälki", "jälkiq", "jälkin", "jälkist",
+})
+
+# Variety-specific neutral homonyms (e.g. "jälle" = "again" in Mulgi/Seto/Estonian,
+# whereas in Võro "jälle" means "disgusting").
+_NEUTRAL_HOMONYMS_BY_LANG: dict[str, frozenset[str]] = {
+    "mulgi": frozenset({"jälle"}),
+    "seto": frozenset({"jälle"}),
+    "tartu": frozenset({"jälle"}),
+}
+
+# Verb stems that collide with high-frequency neutral nouns/verbs if indexed bare
+_AMBIGUOUS_VERB_STEMS: frozenset[str] = frozenset({"kool", "tüütä"})
+
 _NEGATION_SCALAR = -0.74
 _ALLCAPS_BOOST = 1.25
 _EXCL_BONUS = 0.292
@@ -256,6 +286,11 @@ class SentimentScore:
     label: str
     emotions: dict[str, float]
     matches: tuple[SentimentMatch, ...]
+    word_count: int = 0
+    net_valence_per_100w: float = 0.0
+    pos_valence_per_100w: float = 0.0
+    neg_valence_per_100w: float = 0.0
+    mean_match_polarity: float = 0.0
 
 
 # Curated South Estonian sentiment & emotion lexicon:
@@ -580,10 +615,11 @@ class SentimentLexicon:
         self._exact[(lang, exact_key)] = entry
         self._orth[(lang, orth_key)] = entry
         if len(orth_key) >= 4:
-            self._stems.setdefault((lang, orth_key), entry)
+            if orth_key not in _AMBIGUOUS_VERB_STEMS:
+                self._stems.setdefault((lang, orth_key), entry)
             if orth_key.endswith(("ma", "mä")) and len(orth_key) >= 5:
                 verb_stem = orth_key[:-2]
-                if len(verb_stem) >= 3:
+                if len(verb_stem) >= 3 and verb_stem not in _AMBIGUOUS_VERB_STEMS:
                     self._stems.setdefault((lang, verb_stem), entry)
 
     def extend(self, entries: Iterable[SentimentEntry]) -> None:
@@ -619,12 +655,28 @@ class SentimentLexicon:
                 return hit
         return None
 
-    def lookup(self, token_or_lemma: str, lang: str | None = None) -> SentimentEntry | None:
-        """Look up a surface token or lemma with orthography normalization and lightweight stem matching."""
+    def lookup(
+        self,
+        token_or_lemma: str,
+        lang: str | None = None,
+        *,
+        allow_stemming: bool = True,
+    ) -> SentimentEntry | None:
+        """Look up a surface token or lemma with orthography normalization and optional lightweight stem matching."""
         if not token_or_lemma or not token_or_lemma.strip():
             return None
-        order = self._lang_order(lang or self.default_lang)
+        lang_code = _validate_lang(lang or self.default_lang)
+        order = self._lang_order(lang_code)
         exact = _norm_token(token_or_lemma)
+        orth = _strip_glottal(token_or_lemma)
+
+        # Reject known high-frequency neutral homonyms (e.g. "kooli" school != "koolma" die,
+        # Mulgi/Seto "jälle" again != Võro "jälle" disgusting)
+        if exact in _NEUTRAL_HOMONYMS_SHARED or orth in _NEUTRAL_HOMONYMS_SHARED:
+            return None
+        lang_exclusions = _NEUTRAL_HOMONYMS_BY_LANG.get(lang_code)
+        if lang_exclusions and (exact in lang_exclusions or orth in lang_exclusions):
+            return None
 
         # 1. Exact match
         hit = self._lookup_key(self._exact, exact, order)
@@ -632,14 +684,17 @@ class SentimentLexicon:
             return hit
 
         # 2. Normalized orthography (glottal stops, y -> õ)
-        orth = _strip_glottal(token_or_lemma)
         if orth:
             hit = self._lookup_key(self._orth, orth, order)
             if hit is not None:
                 return hit
-            hit = self._lookup_key(self._stems, orth, order)
-            if hit is not None:
-                return hit
+            if allow_stemming:
+                hit = self._lookup_key(self._stems, orth, order)
+                if hit is not None:
+                    return hit
+
+        if not allow_stemming:
+            return None
 
         # 3. Known stem alternations (e.g. kurvast -> kurv -> kurb)
         alt = _STEM_ALTERNATIONS.get(orth)
@@ -667,23 +722,6 @@ class SentimentLexicon:
                     hit = self._lookup_key(self._orth, alt_stem, order)
                     if hit is not None:
                         return hit
-
-        # 5. Prefix stem fallback for longer agglutinative forms (len >= 5)
-        if len(orth) >= 5:
-            best_entry: SentimentEntry | None = None
-            best_len = 0
-            for l in order:
-                for (entry_lang, stem_key), entry in self._stems.items():
-                    if entry_lang != l:
-                        continue
-                    if len(stem_key) < 4:
-                        continue
-                    if orth.startswith(stem_key) and len(orth) - len(stem_key) <= 5:
-                        if len(stem_key) > best_len:
-                            best_len = len(stem_key)
-                            best_entry = entry
-                if best_entry is not None:
-                    return best_entry
 
         return None
 
@@ -832,9 +870,14 @@ class SentimentAnalyzer:
     def _lookup_entry(self, token_text: str, lemma_map: Mapping[str, str], lang_code: str) -> SentimentEntry | None:
         lem = lemma_map.get(token_text)
         if lem:
-            hit = self.lexicon.lookup(lem, lang=lang_code)
+            # Trust morphological lemmatizer output without heuristic suffix stripping
+            hit = self.lexicon.lookup(lem, lang=lang_code, allow_stemming=False)
             if hit is not None:
                 return hit
+            # If the lemmatizer already gave a known neutral lemma (e.g. "kool" for "koolin"),
+            # do not let heuristic suffix stripping mis-map the surface form.
+            if lem != token_text:
+                return None
         return self.lexicon.lookup(token_text, lang=lang_code)
 
     def analyze(self, text: str, *, lang: str | None = None) -> SentimentScore:
@@ -1029,6 +1072,16 @@ class SentimentAnalyzer:
             else {}
         )
 
+        n_words = len(word_tokens)
+        pos_val_raw = sum(m.adjusted_polarity for m in matches if m.adjusted_polarity > 0)
+        neg_val_raw = sum(abs(m.adjusted_polarity) for m in matches if m.adjusted_polarity < 0)
+        net_val_raw = pos_val_raw - neg_val_raw
+        scale_100 = 100.0 / n_words if n_words > 0 else 0.0
+        net_valence_per_100w = round(net_val_raw * scale_100, 4)
+        pos_valence_per_100w = round(pos_val_raw * scale_100, 4)
+        neg_valence_per_100w = round(neg_val_raw * scale_100, 4)
+        mean_match_polarity = round(net_val_raw / len(matches), 4) if matches else 0.0
+
         return SentimentScore(
             compound=compound,
             positive=positive,
@@ -1037,6 +1090,11 @@ class SentimentAnalyzer:
             label=label,
             emotions=emotions,
             matches=tuple(matches),
+            word_count=n_words,
+            net_valence_per_100w=net_valence_per_100w,
+            pos_valence_per_100w=pos_valence_per_100w,
+            neg_valence_per_100w=neg_valence_per_100w,
+            mean_match_polarity=mean_match_polarity,
         )
 
     def __call__(self, text: str, *, lang: str | None = None) -> SentimentScore:
