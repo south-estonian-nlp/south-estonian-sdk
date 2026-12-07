@@ -14,6 +14,7 @@ class Entity:
     label: str
     span: Span
     text: str
+    metadata: dict[str, Any] = field(default_factory=dict)
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import math
 import unicodedata
 import xml.etree.ElementTree as ET
-from collections import defaultdict
+from collections import defaultdict, deque
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, Iterator
@@ -109,6 +110,125 @@ class Synset:
             matches = list(self._wn.by_source(self.source, lang=target_code))
         return tuple(s for s in matches if s.id != self.id)
 
+    def _hypernym_paths(self, visited: frozenset[str]) -> list[list[Synset]]:
+        seen_parents: set[str] = set()
+        parents: list[Synset] = []
+        for parent in self.hypernyms():
+            if parent.id not in visited and parent.id not in seen_parents:
+                seen_parents.add(parent.id)
+                parents.append(parent)
+        if not parents:
+            return [[self]]
+        paths: list[list[Synset]] = []
+        for parent in parents:
+            for sub_path in parent._hypernym_paths(visited | {parent.id}):
+                paths.append([*sub_path, self])
+        return paths
+
+    def hypernym_paths(self) -> list[list[Synset]]:
+        """Return all paths from taxonomy roots to `self` via `hypernym` relations (cycle-safe)."""
+        return self._hypernym_paths(frozenset({self.id}))
+
+    def min_depth(self) -> int:
+        """Minimum edge depth from a taxonomy root to `self` (0 for a root)."""
+        return min(len(path) - 1 for path in self.hypernym_paths())
+
+    def max_depth(self) -> int:
+        """Maximum edge depth from a taxonomy root to `self` (0 for a root)."""
+        return max(len(path) - 1 for path in self.hypernym_paths())
+
+    def _upward_distances(self) -> dict[str, int]:
+        """Shortest upward edge distance from `self` to each hypernym ancestor (including `self`)."""
+        distances: dict[str, int] = {self.id: 0}
+        queue: deque[tuple[Synset, int]] = deque([(self, 0)])
+        while queue:
+            node, dist = queue.popleft()
+            for parent in node.hypernyms():
+                if parent.id not in distances:
+                    distances[parent.id] = dist + 1
+                    queue.append((parent, dist + 1))
+        return distances
+
+    def lowest_common_hypernyms(self, other: Synset) -> tuple[Synset, ...]:
+        """Return the deepest common hypernym synset(s) of `self` and `other`."""
+        if self.id == other.id:
+            return (self,)
+        self_ancestors: dict[str, Synset] = {}
+        for path in self.hypernym_paths():
+            for syn in path:
+                self_ancestors.setdefault(syn.id, syn)
+        other_ancestors: set[str] = {
+            syn.id for path in other.hypernym_paths() for syn in path
+        }
+        common = [syn for sid, syn in self_ancestors.items() if sid in other_ancestors]
+        if not common:
+            return ()
+        depths = {syn.id: syn.max_depth() for syn in common}
+        best_depth = max(depths.values())
+        return tuple(syn for syn in common if depths[syn.id] == best_depth)
+
+    def shortest_path_distance(self, other: Synset) -> int | None:
+        """Shortest edge distance between `self` and `other` via hypernym/hyponym links."""
+        if self.id == other.id:
+            return 0
+        visited: set[str] = {self.id}
+        queue: deque[tuple[Synset, int]] = deque([(self, 0)])
+        while queue:
+            node, dist = queue.popleft()
+            next_dist = dist + 1
+            neighbors: list[Synset] = list(node.hypernyms())
+            neighbors.extend(node.hyponyms())
+            for child_id in self._wn._reverse_hypernyms.get(node.id, ()):
+                child = self._wn.synset(child_id)
+                if child is not None:
+                    neighbors.append(child)
+            for nb in neighbors:
+                if nb.id == other.id:
+                    return next_dist
+                if nb.id not in visited:
+                    visited.add(nb.id)
+                    queue.append((nb, next_dist))
+        return None
+
+    def path_similarity(self, other: Synset) -> float | None:
+        """Path-based semantic similarity: `1 / (shortest_path_distance + 1)`."""
+        dist = self.shortest_path_distance(other)
+        if dist is None:
+            return None
+        return 1.0 / (dist + 1)
+
+    def wup_similarity(self, other: Synset) -> float | None:
+        """Wu-Palmer similarity using 1-based depth (root=1), matching NLTK convention."""
+        if self.id == other.id:
+            return 1.0
+        lchs = self.lowest_common_hypernyms(other)
+        if not lchs:
+            return None
+        lcs = lchs[0]
+        lcs_depth = lcs.max_depth() + 1
+        d1_up = self._upward_distances().get(lcs.id)
+        d2_up = other._upward_distances().get(lcs.id)
+        if d1_up is None or d2_up is None:
+            return None
+        depth1 = d1_up + lcs_depth
+        depth2 = d2_up + lcs_depth
+        return (2.0 * lcs_depth) / (depth1 + depth2)
+
+    def lch_similarity(self, other: Synset, *, max_depth: int | None = None) -> float | None:
+        """Leacock-Chodorow similarity `-log((dist + 1) / (2 * D))` for same-POS synsets."""
+        if self.pos != other.pos:
+            return None
+        dist = self.shortest_path_distance(other)
+        if dist is None:
+            return None
+        if max_depth is not None:
+            if max_depth <= 0:
+                raise ValueError("max_depth must be positive.")
+            depth = float(max_depth)
+        else:
+            depth = float(self._wn._taxonomy_depth(self.lang, self.pos))
+        return -math.log((dist + 1.0) / (2.0 * depth))
+
 
 class WordNetReader:
     """Reader for South Estonian WordNet (LE-WordNet WN-LMF XML)."""
@@ -127,6 +247,8 @@ class WordNetReader:
         self._by_lang_lemma: dict[tuple[str, str], list[str]] = defaultdict(list)
         self._by_ili: dict[str, list[str]] = defaultdict(list)
         self._by_source: dict[str, list[str]] = defaultdict(list)
+        self._reverse_hypernyms: dict[str, list[str]] = defaultdict(list)
+        self._max_depth_cache: dict[tuple[str, str], int] = {}
         self._langs: set[str] = set()
 
     @property
@@ -221,6 +343,24 @@ class WordNetReader:
                 self._by_ili[ili].append(sid)
             if source:
                 self._by_source[source].append(sid)
+            for kind, target_id in rels:
+                if kind == "hypernym" and sid not in self._reverse_hypernyms[target_id]:
+                    self._reverse_hypernyms[target_id].append(sid)
+
+    def _taxonomy_depth(self, lang: str, pos: str) -> int:
+        key = (lang, pos)
+        cached = self._max_depth_cache.get(key)
+        if cached is not None:
+            return cached
+        max_d = 0
+        for syn in self._synsets.values():
+            if syn.lang == lang and syn.pos == pos:
+                d = syn.max_depth()
+                if d > max_d:
+                    max_d = d
+        depth = max_d + 1
+        self._max_depth_cache[key] = depth
+        return depth
 
     def langs(self) -> tuple[str, ...]:
         self._ensure_loaded()

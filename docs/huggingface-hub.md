@@ -6,7 +6,7 @@
 
 ## Authentication
 
-All default repositories are currently **private**. Authenticate using any of these methods (checked in order):
+`south-estonian-nlp/south-estonian-models` (experimental GiellaLT v3.2 analyzers, generators, `.zhfst` spellers, and fastText LID) is **public** and requires no token. For private dataset repositories (such as `south-estonian-corpora-research`), authenticate using any of these methods (checked in order):
 
 1. Explicit `token="hf_..."` argument to `download()`, `from_hub()`, or a reader constructor.
 2. `SE_HF_TOKEN` or `HF_TOKEN` environment variable.
@@ -40,7 +40,7 @@ se.download("dictionary")        # downloads dictionary/dictionary.sqlite
 se.download("parallel-mt")       # optional silver MT parallel pairs
 se.download("parallel-quality")  # optional 4-decimal translation quality rubrics
 se.download("corpora", scope="research")  # private research repo (requires HF_TOKEN)
-se.download("giella")            # downloads giella/{vro,seto,mulgi}/*.hfstol
+se.download("giella")            # downloads giella/{vro,seto,mulgi}/*.hfstol and *.zhfst
 se.download("lid")               # downloads lid/fasttext_balanced/model.bin
 ```
 

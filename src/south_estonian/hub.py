@@ -119,7 +119,7 @@ RESOURCES: dict[str, ResourceSpec] = {
         repo_type="model",
         hf_path="giella",
         is_dir=True,
-        description="GiellaLT HFST morphological analyzers, generators, and hyphenators",
+        description="Experimental GiellaLT HFST morphological analyzers, generators, hyphenators, and .zhfst spellers (Võro, Seto, Mulgi)",
         tier="model",
     ),
     "lid": ResourceSpec(

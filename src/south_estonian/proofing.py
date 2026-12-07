@@ -18,8 +18,8 @@ from .text import variety
 SPELLER_LANGS = ("vro", "seto", "mulgi")
 SPELLER_FILES = {
     "vro": ("vro.zhfst", "vro-desktop.zhfst"),
-    "seto": ("qaa.zhfst", "seto.zhfst", "qaa-desktop.zhfst"),
-    "mulgi": ("qaa.zhfst", "mulgi.zhfst", "qaa-desktop.zhfst"),
+    "seto": ("seto.zhfst", "qaa.zhfst", "qaa-desktop.zhfst"),
+    "mulgi": ("mulgi.zhfst", "qaa.zhfst", "qaa-desktop.zhfst"),
 }
 _IN_LEXICON = re.compile(r'^"(.+)" is in the lexicon')
 _NOT_IN_LEXICON = re.compile(r'^"(.+)" is NOT in the lexicon')
@@ -68,6 +68,7 @@ class Speller:
             for candidate in (
                 self.root / f"lang-{lang}/tools/spellcheckers/{filename}",
                 self.root / "spellcheckers" / lang / filename,
+                self.root / "giella" / lang / filename,
                 self.root / lang / filename,
             ):
                 if candidate.is_file():

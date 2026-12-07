@@ -11,5 +11,5 @@ build/
 .DS_Store
 .env
 models/
-data/
+/data/
 scripts/export_hf_bundle.py

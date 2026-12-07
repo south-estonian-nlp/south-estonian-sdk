@@ -28,4 +28,4 @@ estnltk = ["estnltk>=1.7,<2"]
 se-nlp = "south_estonian.__main__:main"
 
 [tool.setuptools.package-data]
-south_estonian = ["py.typed"]
+south_estonian = ["py.typed", "data/*.json.gz", "data/*.jsonl.gz"]

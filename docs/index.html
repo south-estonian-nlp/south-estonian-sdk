@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>South Estonian NLP — Documentation (v0.2.0)</title>
+  <meta name="description" content="Minimal documentation for south-estonian-sdk, a local-first Python NLP toolkit for Võro, Seto, Mulgi, Tartu, Leivu, Lutsi, Kraasna, and Old South Estonian." />
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <button id="menu-btn" class="menu-btn" aria-label="Toggle navigation">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+      </button>
+      <a href="#overview" class="brand">
+        <svg class="brand-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 2.5C15.8 5.2 19 8.7 19 13a7 7 0 1 1-14 0c0-2.6 1.2-5 3.1-6.9l1.7 1.7A4.6 4.6 0 1 0 16.6 13c0-2.6-1.9-5-4.6-7.1V2.5Z" fill="#EE4C2C"/>
+          <circle cx="14.5" cy="5.2" r="1.6" fill="#EE4C2C"/>
+        </svg>
+        <span>South Estonian NLP</span>
+      </a>
+      <span class="version-pill">v0.2.0</span>
+      <nav class="topnav" aria-label="Primary">
+        <a href="#quickstart">Docs</a>
+        <a href="#tokenization">API</a>
+        <a href="#corpora">Corpora</a>
+        <a href="#tutorials">Tutorials</a>
+        <a href="#cli">CLI</a>
+      </nav>
+    </div>
+
+    <div class="topbar-right">
+      <button id="search-trigger" class="search-trigger" aria-label="Search documentation">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <span>Search docs…</span>
+        <kbd>⌘K</kbd>
+      </button>
+      <a class="icon-btn" href="https://github.com/south-estonian-nlp/south-estonian-sdk" target="_blank" rel="noopener" aria-label="GitHub Repository">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.58 2 12.26c0 4.53 2.87 8.37 6.84 9.73.5.09.68-.22.68-.49 0-.24-.01-.88-.01-1.73-2.78.62-3.37-1.37-3.37-1.37-.45-1.18-1.11-1.5-1.11-1.5-.91-.64.07-.63.07-.63 1 .07 1.53 1.06 1.53 1.06.9 1.57 2.35 1.12 2.92.85.09-.66.35-1.12.64-1.38-2.22-.26-4.56-1.14-4.56-5.08 0-1.12.39-2.04 1.03-2.76-.1-.26-.45-1.3.1-2.71 0 0 .84-.28 2.75 1.05A9.36 9.36 0 0 1 12 6.84c.85 0 1.71.12 2.51.35 1.91-1.33 2.75-1.05 2.75-1.05.55 1.41.2 2.45.1 2.71.64.72 1.03 1.64 1.03 2.76 0 3.95-2.34 4.82-4.57 5.07.36.32.68.94.68 1.9 0 1.37-.01 2.48-.01 2.82 0 .27.18.59.69.49A10.02 10.02 0 0 0 22 12.26C22 6.58 17.52 2 12 2Z"/></svg>
+      </a>
+      <button id="theme-toggle" class="icon-btn" aria-label="Toggle theme"></button>
+    </div>
+  </header>
+
+  <!-- Main 3-Column Documentation Layout -->
+  <div class="layout">
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="sidebar" aria-label="Documentation navigation">
+      <div class="nav-group">
+        <p class="nav-group-title">Getting Started</p>
+        <ul class="nav-list">
+          <li><a href="#overview" class="active">Overview</a></li>
+          <li><a href="#varieties">Supported Varieties</a></li>
+          <li><a href="#install">Installation</a></li>
+          <li><a href="#quickstart">Quickstart</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-group-title">Core NLP (Zero-Dep)</p>
+        <ul class="nav-list">
+          <li><a href="#tokenization">Tokenization &amp; Text</a></li>
+          <li><a href="#pipeline">Pipeline &amp; CoNLL-U</a></li>
+          <li><a href="#nlp-utils">Orthography &amp; Utilities</a></li>
+          <li><a href="#stemmer-compounds">Stemmer &amp; Compounds</a></li>
+          <li><a href="#sentiment-ner">Sentiment &amp; NER</a></li>
+          <li><a href="#keywords-metrics">Keywords &amp; Metrics</a></li>
+          <li><a href="#clauses-extractors">Clauses &amp; Extractors</a></li>
+          <li><a href="#similarity-viz">Similarity &amp; Viz</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-group-title">Morphology &amp; Proofing</p>
+        <ul class="nav-list">
+          <li><a href="#morphology">GiellaLT Morphology</a></li>
+          <li><a href="#proofing">Spellcheck &amp; Proofing</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-group-title">Corpora &amp; Resources</p>
+        <ul class="nav-list">
+          <li><a href="#corpora">Corpora &amp; Word Bag</a></li>
+          <li><a href="#dictionary-wordnet">Dictionary &amp; WordNet</a></li>
+          <li><a href="#parallel-ud">Parallel &amp; UD Treebanks</a></li>
+          <li><a href="#hub">Hugging Face Hub</a></li>
+        </ul>
+      </div>
+
+      <div class="nav-group">
+        <p class="nav-group-title">Adapters &amp; CLI</p>
+        <ul class="nav-list">
+          <li><a href="#adapters">Optional Adapters</a></li>
+          <li><a href="#cli">Command-Line (se-nlp)</a></li>
+          <li><a href="#tutorials">Tutorials</a></li>
+        </ul>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="content">
+
+      <!-- Hero / Overview -->
+      <section id="overview" class="hero doc-section">
+        <div class="hero-eyebrow">south_estonian · Python ≥ 3.11 · MIT License</div>
+        <h1>South Estonian NLP SDK</h1>
+        <p class="hero-lead">
+          A lightweight, local-first Python NLP toolkit for <strong>Võro, Seto, Mulgi, Tartu, Leivu, Lutsi, Kraasna</strong>, and <strong>Old South Estonian</strong>. Zero third-party dependencies for core NLP, scaling cleanly to GiellaLT FSTs, lazy NLTK-style corpora, WordNet, and neural adapters.
+        </p>
+        <div class="hero-meta">
+          <span class="pill">zero runtime deps</span>
+          <span class="pill">8 varieties</span>
+          <span class="pill">GiellaLT FSTs</span>
+          <span class="pill">LE-WordNet</span>
+          <span class="pill">CoNLL-U &amp; EstNLTK</span>
+        </div>
+      </section>
+
+      <div class="note">
+        <strong>Pre-1.0 (<code>v0.2.x</code>):</strong> Tokenization rules, APIs, and external dataset layouts are actively evolving and may change between minor releases.
+      </div>
+
+      <!-- Supported Varieties -->
+      <section id="varieties" class="doc-section">
+        <h2>Supported Varieties</h2>
+        <p>
+          Pass any canonical code or common alias (such as <code>võro</code>, <code>setu</code>, <code>mulk</code>, <code>tarto</code>, <code>old_se</code>) anywhere a <code>lang</code> parameter is accepted. Normalize codes programmatically with <code>south_estonian.variety()</code>.
+        </p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Variety</th>
+                <th class="center">GiellaLT FST</th>
+                <th class="center">Corpora &amp; Words</th>
+                <th class="center">Parallel (→ et)</th>
+                <th class="center">LE-WordNet</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>vro</code></td>
+                <td>Võro</td>
+                <td class="center"><span class="check">Yes</span> (+ hyphenator)</td>
+                <td class="center"><span class="check">Yes</span> (+ utterances)</td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+              </tr>
+              <tr>
+                <td><code>seto</code></td>
+                <td>Seto</td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span> (+ utterances)</td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+              </tr>
+              <tr>
+                <td><code>mulgi</code></td>
+                <td>Mulgi</td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span> (+ utterances)</td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+              </tr>
+              <tr>
+                <td><code>tartu</code></td>
+                <td>Tartu</td>
+                <td class="center"><span class="dash">—</span></td>
+                <td class="center"><span class="check">Yes</span> (+ utterances)</td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+              </tr>
+              <tr>
+                <td><code>leivu</code></td>
+                <td>Leivu</td>
+                <td class="center"><span class="dash">—</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+              </tr>
+              <tr>
+                <td><code>lutsi</code></td>
+                <td>Lutsi</td>
+                <td class="center"><span class="dash">—</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+              </tr>
+              <tr>
+                <td><code>kraasna</code></td>
+                <td>Kraasna</td>
+                <td class="center"><span class="dash">—</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+              </tr>
+              <tr>
+                <td><code>old_south_estonian</code></td>
+                <td>Old South Estonian</td>
+                <td class="center"><span class="dash">—</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="check">Yes</span></td>
+                <td class="center"><span class="dash">—</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Installation (PyTorch-style Interactive Matrix) -->
+      <section id="install" class="doc-section">
+        <h2>Installation</h2>
+        <p>Requires Python 3.11 or later. Select your installation source and optional extras below.</p>
+
+        <div class="install-matrix" role="region" aria-label="Installation configurator">
+          <div class="matrix-row">
+            <div class="matrix-label">Source</div>
+            <div class="matrix-options">
+              <button class="matrix-btn selected" data-matrix-group="source" data-matrix-value="local">Local Checkout</button>
+              <button class="matrix-btn" data-matrix-group="source" data-matrix-value="editable">Editable (-e)</button>
+              <button class="matrix-btn" data-matrix-group="source" data-matrix-value="git">GitHub</button>
+            </div>
+          </div>
+          <div class="matrix-row">
+            <div class="matrix-label">Package Manager</div>
+            <div class="matrix-options">
+              <button class="matrix-btn selected" data-matrix-group="installer" data-matrix-value="pip">pip</button>
+              <button class="matrix-btn" data-matrix-group="installer" data-matrix-value="uv">uv</button>
+            </div>
+          </div>
+          <div class="matrix-row">
+            <div class="matrix-label">Optional Extras</div>
+            <div class="matrix-options">
+              <button class="matrix-btn selected" data-matrix-group="extras" data-matrix-value="none">Core (Zero deps)</button>
+              <button class="matrix-btn" data-matrix-group="extras" data-matrix-value="hub">hub</button>
+              <button class="matrix-btn" data-matrix-group="extras" data-matrix-value="lid">lid</button>
+              <button class="matrix-btn" data-matrix-group="extras" data-matrix-value="ud">ud / ner</button>
+              <button class="matrix-btn" data-matrix-group="extras" data-matrix-value="mt">mt</button>
+              <button class="matrix-btn" data-matrix-group="extras" data-matrix-value="estnltk">estnltk</button>
+            </div>
+          </div>
+          <div class="matrix-row">
+            <div class="matrix-label">Run Command</div>
+            <div class="matrix-cmd-wrap">
+              <code id="install-cmd" class="matrix-cmd">python -m pip install .</code>
+              <button id="install-copy" class="copy-btn">Copy</button>
+            </div>
+          </div>
+        </div>
+
+        <ul>
+          <li><code>hub</code> — Hugging Face Hub snapshot downloads &amp; caching (<code>huggingface_hub</code>)</li>
+          <li><code>lid</code> — fastText variety identification (<code>fasttext-wheel</code>, <code>numpy</code>)</li>
+          <li><code>ud</code> / <code>ner</code> — offline Stanza POS, dependency, and NER backend (<code>stanza</code>)</li>
+          <li><code>mt</code> — local SMUGRI neural machine translation (<code>torch</code>, <code>transformers</code>, <code>sentencepiece</code>)</li>
+          <li><code>estnltk</code> — <code>SouthEstonianTagger</code> span-layer integration for EstNLTK</li>
+        </ul>
+      </section>
+
+      <!-- Quickstart -->
+      <section id="quickstart" class="doc-section">
+        <h2>Quickstart</h2>
+        <p>Everything below runs out of the box with zero external data or third-party packages:</p>
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">import south_estonian as se
+from south_estonian import (
+    Pipeline,
+    extract_addresses,
+    extract_dates_and_times,
+    normalize_orthography,
+    rule_syllabify,
+    tokenize,
+)
+
+text = "Mi kõnõlõ kiilt. Tämbä kell 14.30 Võro liinah."
+print([(t.text, t.start, t.end) for t in tokenize(text)])
+print(normalize_orthography("Täʼ om siin'!", glottal="q"))
+print(rule_syllabify("Vana-Võromaa"))
+print(extract_dates_and_times(text, "vro"))
+print(extract_addresses(text, "vro"))
+
+doc = Pipeline("vro")(text)
+print(doc.to_conllu())</pre>
+        </div>
+      </section>
+
+      <!-- Tokenization & Text -->
+      <section id="tokenization" class="doc-section">
+        <h2>Tokenization &amp; Text</h2>
+        <p>
+          <code>south_estonian.text</code> preserves exact half-open Python character offsets (<code>Span(start, end)</code>) in the original string. Glottal stops (<code>q</code>, <code>ʼ</code>, <code>’</code>, <code>'</code>), hyphenated negations (<code>olõ-i</code>), and combining marks stay attached to their host words.
+        </p>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">func</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">tokenize</span><span class="sig-params">(text: str, *, include_punctuation: bool = True) -&gt; tuple[Token, ...]</span>
+          </div>
+          <div class="api-body">
+            <p>Tokenize South Estonian text into <code>Token(text, start, end, kind)</code> objects where <code>kind</code> is one of <code>"word"</code>, <code>"number"</code>, <code>"url"</code>, <code>"email"</code>, or <code>"punct"</code>.</p>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">func</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">split_sentences</span><span class="sig-params">(text: str) -&gt; tuple[Span, ...]</span>
+          </div>
+          <div class="api-body">
+            <p>Segment text into sentence <code>Span</code> offsets. Companion <code>paragraphs(text)</code> splits on blank lines; <code>variety(name)</code> canonicalizes variety names.</p>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">from south_estonian import paragraphs, split_sentences, tokenize, variety
+
+variety("Võro")  # -> "vro"
+
+text = "Olõ-i, Claude’ile! Täʼ kõnõlõ kiilt.\n\nKala ujoss."
+for tok in tokenize(text):
+    print(tok.text, tok.kind, tok.start, tok.end)
+
+for span in split_sentences(text):
+    print(span.extract(text))</pre>
+        </div>
+      </section>
+
+      <!-- Pipeline & CoNLL-U -->
+      <section id="pipeline" class="doc-section">
+        <h2>Pipeline &amp; CoNLL-U</h2>
+        <p>
+          <code>Pipeline</code> composes tokenization, sentence/paragraph segmentation, optional morphology (<code>Giella</code>), optional syntax/NER (<code>StanzaBackend</code> or <code>ConlluCommand</code>), and optional Estonian leakage linting (<code>LeakageLinter</code>) into an immutable <code>Document</code>.
+        </p>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">class</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">Pipeline</span><span class="sig-params">(lang="vro", *, morphology=None, annotation=None, lint=None)</span>
+          </div>
+          <div class="api-body">
+            <p>Calling <code>pipe(text)</code> returns a <code>Document</code> with <code>.tokens</code>, <code>.sentences</code>, <code>.paragraphs</code>, <code>.analyses</code>, <code>.entities</code>, <code>.findings</code>, <code>.to_json()</code>, and <code>.to_conllu()</code>.</p>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">from south_estonian import Entity, Giella, Pipeline, Span, email_entities, redact
+
+pipe = Pipeline("vro", morphology=Giella.from_env())
+doc = pipe("Mi kõnõlõ kiilt. Kala ujoss.")
+print(doc.to_conllu())
+
+# Entity redaction
+text = "Kirota: voro@example.org, Võro liin."
+ents = (*email_entities(text), Entity("LOC", Span(26, 30), "Võro"))
+print(redact(text, ents))  # -> "Kirota: [EMAIL], [LOC] liin."</pre>
+        </div>
+
+        <h3>CoNLL-U Codec</h3>
+        <p>Lossless 10-column CoNLL-U parsing and serialization via <code>read_conllu()</code>, <code>parse_conllu()</code>, and <code>format_conllu()</code>, preserving metadata comments, multiword ranges (<code>1-2</code>), and empty nodes (<code>2.1</code>).</p>
+      </section>
+
+      <!-- Orthography & NLP Utilities -->
+      <section id="nlp-utils" class="doc-section">
+        <h2>Orthography &amp; Utilities</h2>
+        <p>Zero-dependency NLTK-style utilities in <code>south_estonian.nlp</code> for orthographic normalization, frequency distributions, n-grams, KWIC concordance, and chrF evaluation.</p>
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">from south_estonian import FreqDist, chrf, concordance, ngrams, normalize_orthography, tokenize
+
+normalize_orthography("Täʼ om siin'!", glottal="q")  # -> "Täq om siinq!"
+normalize_orthography("syna", y_to_otilde=True)       # -> "sõna"
+
+tokens = [t.text.casefold() for t in tokenize("Kala ujoss. Kala om hää.", include_punctuation=False)]
+fd = FreqDist(tokens)
+fd.most_common(5)
+fd.hapaxes()
+
+list(ngrams(tokens, 2))
+for hit in concordance(["Mi kõnõlõ kiilt.", "Võro kiil om illos."], "kiil"):
+    print(f"{hit.left}[{hit.match}]{hit.right}")</pre>
+        </div>
+      </section>
+
+      <!-- Stemmer & Compounds -->
+      <section id="stemmer-compounds" class="doc-section">
+        <h2>Stemmer &amp; Compounds</h2>
+        <p>Zero-dependency Snowball-style stemming, dictionary-assisted fallback lemmatization, and compound word decomposition.</p>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">func</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">stem</span><span class="sig-params">(word: str, lang: str = "vro", *, min_stem_len: int = 3) -&gt; str</span>
+          </div>
+          <div class="api-body">
+            <p>Stem a single word using <code>SouthEstonianStemmer</code>. Use <code>lemmatize(word, lang="vro", dictionary=None)</code> to try dictionary lookup first before falling back to stemming.</p>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">func</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">split_compounds</span><span class="sig-params">(word: str, lang: str = "vro", *, giella=None, lexicon=None, min_part_len: int = 3) -&gt; CompoundSplit</span>
+          </div>
+          <div class="api-body">
+            <p>Decompose South Estonian compound words using the built-in compound lexicon, an optional custom lexicon, or a <code>Giella</code> analyzer. Use <code>split_compound_text()</code> to process an entire string.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Sentiment & Gazetteer NER -->
+      <section id="sentiment-ner" class="doc-section">
+        <h2>Sentiment &amp; Gazetteer NER</h2>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">func</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">analyze_sentiment</span><span class="sig-params">(text: str, lang: str = "vro", *, lexicon=None, giella=None) -&gt; SentimentScore</span>
+          </div>
+          <div class="api-body">
+            <p>VADER-style rule-based sentiment &amp; emotion analyzer with inflection-tolerant lexicon lookup, negation handling (including postverbal <code>-i</code>/<code>-s</code>), and intensity modifiers. Returns <code>compound</code>, <code>positive</code>, <code>negative</code>, <code>neutral</code>, <code>label</code>, <code>emotions</code>, and token-level <code>matches</code>.</p>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">func</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">extract_named_entities</span><span class="sig-params">(text: str, lang: str = "vro", *, gazetteer=None) -&gt; list[Entity]</span>
+          </div>
+          <div class="api-body">
+            <p>Zero-dependency South Estonian gazetteer and rule-based NER matcher (<code>GazetteerNER</code>) covering curated regional places, institutions, and cultural entities.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Keywords & Metrics -->
+      <section id="keywords-metrics" class="doc-section">
+        <h2>Keywords &amp; Metrics</h2>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">func</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">extract_keywords</span><span class="sig-params">(text: str, lang: str = "vro", *, method: str = "rake", top_n: int = 10) -&gt; list[Keyword]</span>
+          </div>
+          <div class="api-body">
+            <p>Unified dispatcher for <code>"rake"</code> (<code>extract_keywords_rake</code>), <code>"textrank"</code> (<code>extract_keywords_textrank</code>), and <code>"tfidf"</code> (<code>extract_keywords_tfidf</code>) with built-in South Estonian stopword filtering.</p>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">func</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">readability</span><span class="sig-params">(text: str, lang: str = "vro") -&gt; ReadabilityReport</span>
+          </div>
+          <div class="api-body">
+            <p>Computes LIX readability index (<code>lix</code>, <code>lix_level</code>), average sentence length, long-word ratio, and syllable statistics. Pair with <code>lexical_diversity(text)</code> for TTR, Guiraud's Root TTR, bidirectional MTLD, and hapax ratio.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Clauses, Collocations & Extractors -->
+      <section id="clauses-extractors" class="doc-section">
+        <h2>Clauses, Collocations &amp; Extractors</h2>
+        <ul>
+          <li><strong>Clauses &amp; phrases</strong> (<code>south_estonian.clauses</code>): <code>segment_clauses()</code>, <code>extract_verb_chains()</code> (handles Võro/Seto postverbal <code>-i</code>/<code>-s</code> negation), and <code>extract_phrases()</code> (NP, PP, AP).</li>
+          <li><strong>Rule extractors</strong> (<code>south_estonian.extractors</code>): <code>extract_dates_and_times()</code>, <code>extract_addresses()</code>, <code>extract_numbers()</code>, and <code>extract_rule_entities()</code>.</li>
+          <li><strong>Collocations</strong> (<code>south_estonian.collocations</code>): <code>extract_collocations()</code> (PMI, t-score, Dice, doc/source counts), <code>extract_frequencies()</code>, and <code>iter_sqlite_corpus()</code>.</li>
+        </ul>
+      </section>
+
+      <!-- Dialect Similarity & Viz -->
+      <section id="similarity-viz" class="doc-section">
+        <h2>Similarity &amp; Visualization</h2>
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">func</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">fuzzy_match</span><span class="sig-params">(query: str, candidates: Iterable[str], *, threshold: float = 0.6, limit: int = 5, harmonize_vowels: bool = False) -&gt; list[FuzzyMatch]</span>
+          </div>
+          <div class="api-body">
+            <p>Rank candidate strings by dialect- and orthography-aware similarity (<code>dialect_similarity</code>, <code>dialect_fuzzy_key</code>, <code>edit_distance</code>, <code>jaccard_similarity</code>).</p>
+          </div>
+        </div>
+        <p>
+          Render annotated spans or full <code>Document</code> objects directly as self-contained inline HTML (ideal for Jupyter notebooks) using <code>render_document_html(doc, ...)</code> and <code>render_spans_html(text, annotations)</code>.
+        </p>
+      </section>
+
+      <!-- Morphology (GiellaLT) -->
+      <section id="morphology" class="doc-section">
+        <h2>GiellaLT Morphology</h2>
+        <p>
+          <code>Giella</code> wraps compiled GiellaLT finite-state transducers (<code>.hfstol</code>) via <code>hfst-optimized-lookup</code> for <strong>Võro</strong>, <strong>Seto</strong>, and <strong>Mulgi</strong>. Load from a local directory, <code>SE_GIELLA_ROOT</code>, or Hugging Face Hub.
+        </p>
+
+        <div class="api-card">
+          <div class="api-sig">
+            <span class="sig-kind">class</span>
+            <span class="sig-mod">south_estonian.</span><span class="sig-name">Giella</span><span class="sig-params">(root: Path | str, *, binary: Path | str | None = None)</span>
+          </div>
+          <div class="api-body">
+            <p>Alternative constructors: <code>Giella.from_env()</code> and <code>Giella.from_hub()</code>. Raises <code>ResourceUnavailable</code> if models or binaries are missing.</p>
+          </div>
+        </div>
+
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">from south_estonian import Giella
+
+giella = Giella.from_env()  # or Giella.from_hub() / Giella("/path/to/giella-share")
+
+# Morphological analysis & lemmatization
+readings = giella.analyze("kiilu", lang="vro")
+lemma = giella.lemmatize("kiilu", lang="vro", pos="N")  # -> "kiil"
+
+# Batch analysis (single HFST subprocess)
+batch = giella.analyze_many(["kiilu", "kalal", "mõistma"], lang="vro")
+
+# Inflection generation & syllabification
+forms = giella.generate("kiil", "N+Sg+Gen", lang="vro")  # -> ("kiilu", ...)
+sylls = giella.syllabify("mõistma", lang="vro")          # -> ("mõist", "ma")</pre>
+        </div>
+      </section>
+
+      <!-- Spellchecking & Proofing -->
+      <section id="proofing" class="doc-section">
+        <h2>Spellcheck &amp; Proofing</h2>
+        <p>
+          Use <code>Speller</code> for offline HFST spellchecking (<code>hfst-ospell</code> over <code>.zhfst</code> archives for <code>vro</code>, <code>seto</code>, <code>mulgi</code>), or <code>ProofingClient</code> against a running <code>south-estonian-proofing</code> server.
+        </p>
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">from south_estonian import ProofingClient, Speller
+
+speller = Speller.from_env()
+speller.is_correct("kiil", "vro")   # True
+res = speller.check("kiill", "vro")
+print(res.correct, res.suggestions) # False ('kiil', ...)
+
+client = ProofingClient("http://127.0.0.1:8767")
+print(client.check("Maq om siin. Kiill.", lang="vro"))</pre>
+        </div>
+      </section>
+
+      <!-- Corpora & Word Bag -->
+      <section id="corpora" class="doc-section">
+        <h2>Corpora &amp; Word Bag</h2>
+        <p>
+          <code>south_estonian.corpus</code> provides NLTK-style lazy readers (<code>corpora</code>, <code>words</code>, <code>stopwords</code>, <code>dictionary</code>, <code>parallel</code>, <code>wordnet</code>, <code>ud</code>). Each resolves local files first, then local cache, then Hugging Face Hub.
+        </p>
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">from south_estonian.corpus import corpora, stopwords, words
+
+# Stream sentences, paragraphs, utterances, or documents with metadata filters
+for sent in corpora.sents("vro", source="umaleht", year=(2020, 2025), limit=5):
+    print(sent)
+
+for utt in corpora.utterances("seto", locality="Värska", limit=5):
+    print(utt)
+
+# Attested corpus vocabulary (~868k forms across 8 varieties)
+words.exists("kiil", "vro")       # True
+words.freq("kiil", "vro")         # occurrence count
+words.words("seto", min_freq=10)
+
+# Curated stopwords for all 8 varieties (zero external data)
+stopwords.remove(["Ma", "om", "kala", "ja", "kiil"], "vro")  # -> ("kala", "kiil")</pre>
+        </div>
+      </section>
+
+      <!-- Dictionary & WordNet -->
+      <section id="dictionary-wordnet" class="doc-section">
+        <h2>Dictionary &amp; WordNet</h2>
+        <p>
+          Query the combined FTS5 SQLite dictionary across all 7 varieties, or navigate LE-WordNet synsets with cross-variety linking via Interlingual Index (<code>ili</code>) and EstWN IDs.
+        </p>
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">from south_estonian.corpus import dictionary, wordnet as wn
+
+# Combined Dictionary (headwords, inflections, definitions, localities, cognates)
+entries = dictionary.lookup("kiilt", lang="vro")
+hits = dictionary.search_definitions("keel", lang="vro", limit=10)
+cogs = dictionary.cognates("keel")
+
+# LE-WordNet (NLTK-style Synset navigation)
+syns = wn.synsets("hainamaa", lang="kraasna", pos="n")
+s = syns[0]
+print(s.lemma_names(), s.definition("en"))
+print(s.hypernyms(), s.translations("vro"))</pre>
+        </div>
+      </section>
+
+      <!-- Parallel & UD Treebanks -->
+      <section id="parallel-ud" class="doc-section">
+        <h2>Parallel &amp; UD Treebanks</h2>
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">from south_estonian.corpus import parallel, ud
+
+# Aligned South Estonian <-> Estonian parallel pairs with quality filters
+for pair in parallel.sents("seto", target_lang="et", origin=("human", "llm"), min_quality=0.8, limit=5):
+    print(pair.source_text, "->", pair.target_text)
+
+# Universal Dependencies CoNLL-U treebanks
+for form, lemma, upos in ud.lemmas("vro", split="dev"):
+    ...
+for parsed in ud.parsed_sents("vro", split="test"):
+    print(parsed.comment("sent_id"), parsed.comment("text"))</pre>
+        </div>
+      </section>
+
+      <!-- Hugging Face Hub -->
+      <section id="hub" class="doc-section">
+        <h2>Hugging Face Hub</h2>
+        <p>
+          <code>south_estonian.hub</code> manages downloading and caching of corpora and models. Public models live in <code>south-estonian-nlp/south-estonian-models</code>; private research corpora authenticate via <code>token=...</code>, <code>SE_HF_TOKEN</code> / <code>HF_TOKEN</code>, or <code>hf auth login</code>.
+        </p>
+        <div class="code-block">
+          <div class="code-header"><span>python</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="python">import south_estonian as se
+
+se.list_resources()
+se.download("core")        # meta, corpora, words, dictionary, wordnet, ud, parallel
+se.download("giella")      # Võro, Seto, Mulgi .hfstol & .zhfst transducers
+se.download("lid")         # fastText variety classifier</pre>
+        </div>
+        <p>
+          Resolution order: explicit <code>path=</code> → <code>SE_DATA_DIR</code> → local cache (<code>~/.cache/south_estonian</code>) → Hugging Face Hub.
+        </p>
+      </section>
+
+      <!-- Optional Adapters -->
+      <section id="adapters" class="doc-section">
+        <h2>Optional Adapters</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Adapter</th>
+                <th>Extra</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>FastTextClassifier</code></td>
+                <td><code>[lid]</code></td>
+                <td>Variety identification across South Estonian &amp; Estonian (<code>.from_env()</code> / <code>.from_hub()</code>).</td>
+              </tr>
+              <tr>
+                <td><code>StanzaBackend</code></td>
+                <td><code>[ud]</code> / <code>[ner]</code></td>
+                <td>Offline Stanza POS, lemma, dependency parsing, and NER inside <code>Pipeline</code>.</td>
+              </tr>
+              <tr>
+                <td><code>ConlluCommand</code></td>
+                <td><em>core</em></td>
+                <td>Wrap any external CLI parser (e.g. UDPipe) reading UTF-8 stdin and writing CoNLL-U.</td>
+              </tr>
+              <tr>
+                <td><code>SouthEstonianTagger</code></td>
+                <td><code>[estnltk]</code></td>
+                <td>Attach a <code>south_estonian</code> span layer directly onto an EstNLTK <code>Text</code> object.</td>
+              </tr>
+              <tr>
+                <td><code>SmugriTranslator</code></td>
+                <td><code>[mt]</code></td>
+                <td>Local SMUGRI neural machine translation checkpoints.</td>
+              </tr>
+              <tr>
+                <td><code>LeakageLinter</code></td>
+                <td><em>mcp</em></td>
+                <td>Detect Standard Estonian lexical/morphological leakage inside <code>Pipeline</code>.</td>
+              </tr>
+              <tr>
+                <td><code>LexiconClient</code> / <code>LocalLexicon</code></td>
+                <td><em>core</em></td>
+                <td>Query a running <code>se-lexicon serve</code> HTTP API or local SQLite lexicon.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CLI -->
+      <section id="cli" class="doc-section">
+        <h2>Command-Line Interface (se-nlp)</h2>
+        <p>Every subcommand outputs UTF-8 JSON (or CoNLL-U for <code>pipeline --format conllu</code>):</p>
+        <div class="code-block">
+          <div class="code-header"><span>sh</span><button class="copy-btn">Copy</button></div>
+          <pre data-lang="sh"># Pipeline -> CoNLL-U or JSON
+se-nlp pipeline --lang vro --morphology --format conllu "Mi kõnõlõ kiilt."
+
+# GiellaLT morphology, lemmatization, generation, syllabification
+se-nlp analyze --lang seto kalal
+se-nlp lemmatize --lang vro --pos N kiilu
+se-nlp generate --lang mulgi kala N+Sg+Nom
+se-nlp syllabify --lang vro mõistma
+
+# Variety ID, WordNet, Lexicon, and Hub downloads
+se-nlp classify "Mi kõnõlõ võro kiilt."
+se-nlp wordnet --lang kraasna hainamaa
+se-nlp lookup --lang vro kiil
+se-nlp download list</pre>
+        </div>
+      </section>
+
+      <!-- Tutorials -->
+      <section id="tutorials" class="doc-section">
+        <h2>Tutorials</h2>
+        <p>Interactive Jupyter notebooks included in <code>tutorials/</code>:</p>
+        <div class="card-grid">
+          <a class="card" href="../tutorials/01_text_tokenization_and_normalization.ipynb">
+            <div class="card-tag">Notebook 01</div>
+            <div class="card-title">Text, Tokenization &amp; Normalization</div>
+            <p class="card-desc">Character-offset tokenization, sentence splitting, glottal normalization, and FreqDist.</p>
+          </a>
+          <a class="card" href="../tutorials/02_morphology_giellalt_and_cg3.ipynb">
+            <div class="card-tag">Notebook 02</div>
+            <div class="card-title">Morphology, GiellaLT &amp; CG3</div>
+            <p class="card-desc">Analyzing, lemmatizing, generating inflections, and syllabifying with HFST.</p>
+          </a>
+          <a class="card" href="../tutorials/03_corpora_wordnet_dictionary_and_pivot.ipynb">
+            <div class="card-tag">Notebook 03</div>
+            <div class="card-title">Corpora, WordNet &amp; Dictionary</div>
+            <p class="card-desc">Lazy corpus streaming, word frequencies, dictionary lookups, and cross-variety WordNet.</p>
+          </a>
+          <a class="card" href="../tutorials/04_clauses_collocations_and_extractors.ipynb">
+            <div class="card-tag">Notebook 04</div>
+            <div class="card-title">Clauses, Collocations &amp; Extractors</div>
+            <p class="card-desc">Clause segmentation, verb chains, PMI collocations, dates, addresses, and HTML viz.</p>
+          </a>
+          <a class="card" href="../tutorials/05_adapters_proofing_estnltk_and_hub.ipynb">
+            <div class="card-tag">Notebook 05</div>
+            <div class="card-title">Adapters, Proofing, EstNLTK &amp; Hub</div>
+            <p class="card-desc">Spellchecking, fastText LID, EstNLTK span layers, and Hugging Face Hub caching.</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- Footer -->
+      <footer class="doc-footer">
+        <span>South Estonian NLP SDK (<code>v0.2.0</code>) · MIT License</span>
+        <span>
+          <a href="index.md">Markdown Docs</a> ·
+          <a href="https://github.com/south-estonian-nlp/south-estonian-sdk" target="_blank" rel="noopener">GitHub</a>
+        </span>
+      </footer>
+    </main>
+
+    <!-- Right "On This Page" TOC -->
+    <aside class="toc" aria-label="On this page">
+      <p class="toc-title">On This Page</p>
+      <ul id="toc-list" class="toc-list"></ul>
+    </aside>
+
+  </div>
+
+  <!-- Search Modal -->
+  <div id="search-backdrop" class="search-backdrop" role="dialog" aria-modal="true" aria-label="Search documentation">
+    <div class="search-modal">
+      <div class="search-input-wrap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="search-input" class="search-input" type="text" placeholder="Search sections, classes, functions…" autocomplete="off" />
+        <kbd style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);border:1px solid var(--border);border-radius:4px;padding:1px 5px;">ESC</kbd>
+      </div>
+      <div id="search-results" class="search-results"></div>
+    </div>
+  </div>
+
+  <script src="assets/app.js"></script>
+</body>
+</html>
