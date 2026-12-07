@@ -408,6 +408,31 @@ class SentimentTests(unittest.TestCase):
         self.assertAlmostEqual(short.mean_match_polarity, long.mean_match_polarity, places=3)
         self.assertGreater(long.compound, short.compound)
 
+    def test_cached_giella_and_lemma_cache(self) -> None:
+        class _CountingGiella:
+            def __init__(self) -> None:
+                self.calls = 0
+
+            def lemmatize_many(self, words, lang):
+                self.calls += 1
+                mapping = {"koolin": "kool", "koolnuq": "koolma", "hääd": "hää"}
+                return {w: mapping.get(w.casefold(), w.casefold()) for w in words}
+
+        fake = _CountingGiella()
+        sa = SentimentAnalyzer(lang="vro", giella=fake)
+        scores = sa.analyze_many(["Lats om koolin.", "Hääd päivä!", "Vana miis om koolnuq."])
+        # analyze_many must batch-lemmatize unique tokens in ONE call across all documents
+        self.assertEqual(fake.calls, 1)
+        self.assertEqual(scores[0].label, "neutral")
+        self.assertEqual(scores[1].label, "positive")
+        self.assertEqual(scores[2].label, "negative")
+        self.assertEqual(scores[2].matches[0].lemma, "koolma")
+
+        # Precomputed lemma_cache works with zero GiellaLT calls
+        sa_cached = SentimentAnalyzer(lang="vro", lemma_cache={"koolnuq": "koolma", "koolin": "kool"})
+        self.assertEqual(sa_cached.analyze("Lats om koolin.").label, "neutral")
+        self.assertEqual(sa_cached.analyze("Vana miis om koolnuq.").label, "negative")
+
 
 if __name__ == "__main__":
     unittest.main()

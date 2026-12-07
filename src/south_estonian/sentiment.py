@@ -854,18 +854,53 @@ class SentimentAnalyzer:
         lexicon: SentimentLexicon | None = None,
         lang: str = "vro",
         giella=None,
+        lemma_cache: Mapping[str, str] | None = None,
     ) -> None:
         self.lang = variety(lang)
         self.lexicon = lexicon if lexicon is not None else SentimentLexicon.default(self.lang)
         self.giella = giella
+        self._lemma_cache: dict[tuple[str, str], str] = {}
+        if lemma_cache:
+            for form, lemma in lemma_cache.items():
+                key = _norm_token(form)
+                if key and lemma:
+                    self._lemma_cache[(self.lang, key)] = lemma
 
     def _lemmatize_tokens(self, words: Sequence[str], lang_code: str) -> dict[str, str]:
-        if self.giella is None or not words:
+        if not words:
             return {}
-        try:
-            return self.giella.lemmatize_many(words, lang_code)
-        except Exception:
+        if self.giella is None and not self._lemma_cache:
             return {}
+
+        result: dict[str, str] = {}
+        missing: list[str] = []
+        seen_missing: set[str] = set()
+
+        for w in words:
+            norm = _norm_token(w)
+            cached = self._lemma_cache.get((lang_code, norm))
+            if cached is not None:
+                if cached:
+                    result[w] = cached
+            elif self.giella is not None and norm not in seen_missing:
+                seen_missing.add(norm)
+                missing.append(w)
+
+        if missing and self.giella is not None:
+            try:
+                fetched = self.giella.lemmatize_many(missing, lang_code)
+            except Exception:
+                fetched = {}
+            for w in missing:
+                norm = _norm_token(w)
+                lem = fetched.get(w, "")
+                self._lemma_cache[(lang_code, norm)] = lem
+            for w in words:
+                if w not in result:
+                    lem = self._lemma_cache.get((lang_code, _norm_token(w)), "")
+                    if lem:
+                        result[w] = lem
+        return result
 
     def _lookup_entry(self, token_text: str, lemma_map: Mapping[str, str], lang_code: str) -> SentimentEntry | None:
         lem = lemma_map.get(token_text)
@@ -1101,7 +1136,22 @@ class SentimentAnalyzer:
         return self.analyze(text, lang=lang)
 
     def analyze_many(self, texts: Iterable[str], *, lang: str | None = None) -> list[SentimentScore]:
-        return [self.analyze(t, lang=lang) for t in texts]
+        text_list = list(texts)
+        lang_code = variety(lang) if lang is not None else self.lang
+        if self.giella is not None and text_list:
+            # Batch-lemmatize all unique uncached word types once across the whole corpus
+            unique_words: list[str] = []
+            seen: set[str] = set()
+            for t in text_list:
+                for tok in tokenize(t, include_punctuation=False):
+                    if tok.kind == "word":
+                        norm = _norm_token(tok.text)
+                        if (lang_code, norm) not in self._lemma_cache and norm not in seen:
+                            seen.add(norm)
+                            unique_words.append(tok.text)
+            if unique_words:
+                self._lemmatize_tokens(unique_words, lang_code)
+        return [self.analyze(t, lang=lang_code) for t in text_list]
 
 
 def analyze_sentiment(
